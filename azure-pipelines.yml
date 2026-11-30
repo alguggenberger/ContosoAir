@@ -3,38 +3,52 @@ trigger:
 - master
 steps:
 
-  - task: UseNode@1
+  - task: PublishTestResults@2
+    condition: succeededOrFailed()
     inputs:
-      version: '14.x'  # You can specify the version you need here
-    displayName: 'Install Node.js'
+      testResultsFiles: '$(System.DefaultWorkingDirectory)/test-report.xml'
+    displayName: 'Publish test results'
 
 
-  - task: CopyFiles@2
-    displayName: 'Copy Files to: $(Build.ArtifactStagingDirectory)/Templates'
+  - task: PublishCodeCoverageResults@1
+    displayName: 'Publish Code Coverage'
+    condition: eq(variables['Build.SourceBranchName'], 'master')
     inputs:
-      SourceFolder: 'deployment'
-      Contents: '*.json'
-      TargetFolder: '$(Build.ArtifactStagingDirectory)/Templates'
-
-
-  - task: Npm@1
-    inputs:
-      command: 'install'
-    displayName: 'Install npm packages'
+      codeCoverageTool: 'Cobertura'
+      summaryFileLocation: '$(System.DefaultWorkingDirectory)/coverage/*coverage.xml'
+      reportDirectory: '$(System.DefaultWorkingDirectory)/coverage'
 
 
   - task: ArchiveFiles@2
-    displayName: 'Archive $(Build.SourcesDirectory)'
     inputs:
       rootFolderOrFile: '$(Build.SourcesDirectory)'
       includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+      replaceExistingArchive: testResultsFiles
+    displayName: 'Archive Files'
 
+
+  - task: CopyFiles@2
+    displayName: 'Copy ARM templates'
+    inputs:
+      SourceFolder: 'deployment'
+      Contents: '*.json'
+      TargetFolder: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+      
 
   - task: PublishBuildArtifacts@1
     displayName: 'Publish Artifact: drop'
     inputs:
-      PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
       artifactName: 'drop'
+      publishLocation: 'Container'
+
+  - task: PublishBuildArtifacts@1
+    displayName: 'Publish Artifact: Templates'
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)/Templates'
+      artifactName: 'Templates'
       publishLocation: 'Container'
 
 variables:
