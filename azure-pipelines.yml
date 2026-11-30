@@ -34,7 +34,7 @@ steps:
     inputs:
       SourceFolder: 'deployment'
       Contents: '*.json'
-      TargetFolder: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+      TargetFolder: '$(Build.ArtifactStagingDirectory)/Templates'
       
 
   - task: PublishBuildArtifacts@1
